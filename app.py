@@ -490,7 +490,7 @@ async def sessions(request: Request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     import time
     now = time.time()
-    if session_cache["data"] and (now - session_cache["time"]) < 60:
+    if session_cache["data"] and (now - session_cache["time"]) < 120:
         return session_cache["data"]
     all_sessions = get_sessions()
     banned = []
@@ -501,11 +501,7 @@ async def sessions(request: Request):
         try:
             client = TelegramClient(str(SESSIONS_DIR / s), API_ID, API_HASH)
             await client.connect()
-            authorized = await client.is_user_authorized()
-            if not authorized:
-                frozen.append(s)
-                session_info.append({"session": s, "name": s, "status": "frozen"})
-            else:
+            if await client.is_user_authorized():
                 me = await client.get_me()
                 name = me.first_name or me.username or s
                 if getattr(me, 'restricted', False) or getattr(me, 'deleted', False):
@@ -514,6 +510,9 @@ async def sessions(request: Request):
                 else:
                     active.append(s)
                     session_info.append({"session": s, "name": name, "status": "active"})
+            else:
+                active.append(s)
+                session_info.append({"session": s, "name": s, "status": "active"})
             await client.disconnect()
         except Exception:
             active.append(s)
