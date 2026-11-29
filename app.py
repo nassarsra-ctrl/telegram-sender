@@ -28,6 +28,8 @@ STATIC_DIR = Path("static")
 STATIC_DIR.mkdir(exist_ok=True)
 
 verify_attempts = set()
+login_clients = {}
+sessions_tokens = {}
 
 def get_sessions():
     return sorted([f.stem for f in SESSIONS_DIR.glob("*.session") if not f.name.endswith(".session-journal")])
