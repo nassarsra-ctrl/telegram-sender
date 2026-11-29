@@ -2,14 +2,14 @@ import os
 import logging
 import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo, KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, MessageHandler, ChatJoinRequestHandler, filters, ContextTypes
 from dotenv import load_dotenv
 
 load_dotenv()
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9036646897:AAEUxlHmqkA5uZdxwzCzO8JIVLyGgiby67E")
-MINI_APP_URL = os.getenv("MINI_APP_URL", "https://telegram-sender-cz75.onrender.com/verify")
-ADMIN_URL = os.getenv("ADMIN_URL", "https://telegram-sender-cz75.onrender.com/login")
-GIF_URL = os.getenv("GIF_URL", "https://raw.githubusercontent.com/nassarsra-ctrl/telegram-sender/main/Robot.gif")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+MINI_APP_URL = os.getenv("MINI_APP_URL", "https://deine-render-url.onrender.com/verify")
+ADMIN_URL = os.getenv("ADMIN_URL", "https://deine-render-url.onrender.com")
+GIF_URL = os.getenv("GIF_URL", "")
 
 logging.basicConfig(format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO)
 
@@ -45,6 +45,24 @@ async def contact_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("❌ Bitte teile deine eigene Nummer.")
 
+async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    request = update.chat_join_request
+    if not request:
+        return
+    user = request.from_user
+    chat = request.chat
+    try:
+        keyboard = [[KeyboardButton("Ich Bin Kein Roboter", request_contact=True)]]
+        reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
+        text = "✅ Du hast eine Beitrittsanfrage gesendet.\n\nBitte verifiziere dich, um angenommen zu werden."
+        if GIF_URL:
+            await context.bot.send_animation(chat_id=user.id, animation=GIF_URL, caption=text, reply_markup=reply_markup)
+        else:
+            await context.bot.send_message(chat_id=user.id, text=text, reply_markup=reply_markup)
+        logging.info(f"Join-Request Nachricht an {user.id} gesendet")
+    except Exception as e:
+        logging.error(f"Konnte {user.id} nicht anschreiben: {e}")
+
 async def main():
     if not BOT_TOKEN:
         print("❌ BOT_TOKEN fehlt")
@@ -53,6 +71,7 @@ async def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("admin", admin))
     app.add_handler(MessageHandler(filters.CONTACT, contact_handler))
+    app.add_handler(ChatJoinRequestHandler(join_request))
     print("Bot startet...")
     print(f"Mini-App URL: {MINI_APP_URL}")
     if GIF_URL:
