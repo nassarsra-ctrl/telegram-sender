@@ -510,13 +510,9 @@ async def sessions(request: Request):
                 else:
                     active.append(s)
                     session_info.append({"session": s, "name": name, "status": "active"})
-            else:
-                active.append(s)
-                session_info.append({"session": s, "name": s, "status": "active"})
             await client.disconnect()
         except Exception:
-            active.append(s)
-            session_info.append({"session": s, "name": s, "status": "active"})
+            pass
     result = {"sessions": active, "banned": banned, "frozen": frozen, "info": session_info}
     session_cache["data"] = result
     session_cache["time"] = now
