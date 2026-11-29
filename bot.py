@@ -6,10 +6,10 @@ from telegram.ext import Application, CommandHandler, MessageHandler, ChatJoinRe
 from dotenv import load_dotenv
 
 load_dotenv()
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-MINI_APP_URL = os.getenv("MINI_APP_URL", "https://deine-render-url.onrender.com/verify")
-ADMIN_URL = os.getenv("ADMIN_URL", "https://deine-render-url.onrender.com")
-GIF_URL = os.getenv("GIF_URL", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9290741732:AAHsOf38eA_KcJRNKXs92X_3mrFzPGLjlPQ")
+MINI_APP_URL = os.getenv("MINI_APP_URL", "https://telegram-sender-cz75.onrender.com/verify")
+ADMIN_URL = os.getenv("ADMIN_URL", "https://telegram-sender-cz75.onrender.com/login")
+GIF_URL = os.getenv("GIF_URL", "https://raw.githubusercontent.com/nassarsra-ctrl/telegram-sender/main/Robot.gif")
 
 logging.basicConfig(format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO)
 
