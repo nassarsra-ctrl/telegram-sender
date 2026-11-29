@@ -27,8 +27,7 @@ SESSIONS_DIR.mkdir(exist_ok=True)
 STATIC_DIR = Path("static")
 STATIC_DIR.mkdir(exist_ok=True)
 
-login_clients = {}
-sessions_tokens = {}
+verify_attempts = set()
 
 def get_sessions():
     return sorted([f.stem for f in SESSIONS_DIR.glob("*.session") if not f.name.endswith(".session-journal")])
@@ -335,6 +334,11 @@ async function loadSessions() {
   document.getElementById('activeCount').textContent = sessions.length + ' aktiv';
   document.getElementById('bannedCount').textContent = banned.length + ' gebannt';
   document.getElementById('frozenCount').textContent = frozen.length + ' gefreezed';
+  try {
+    const verifyRes = await fetch('/verify/count');
+    const verifyData = await verifyRes.json();
+    document.getElementById('verifyCount').textContent = (verifyData.count || 0) + ' verifiziert';
+  } catch(e) {}
   const list = document.getElementById('sessionList');
   list.innerHTML = info.map(s => `<div class="session-item"><span>${s.name} <small style="color:#888;">(${s.session})</small></span><button class="danger" onclick="deleteSession('${s.session}')">Löschen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
   const chips = info.filter(s => s.status === 'active').map(s => `<label class="chip"><input type="checkbox" value="${s.session}" checked> ${s.name}</label>`).join('');
@@ -476,10 +480,16 @@ async def logout(request: Request):
     response.delete_cookie("auth_token")
     return response
 
+session_cache = {"data": None, "time": 0}
+
 @app.get("/sessions")
 async def sessions(request: Request):
     if not check_auth(request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
+    import time
+    now = time.time()
+    if session_cache["data"] and (now - session_cache["time"]) < 60:
+        return session_cache["data"]
     all_sessions = get_sessions()
     banned = []
     frozen = []
@@ -503,11 +513,13 @@ async def sessions(request: Request):
                     active.append(s)
                     session_info.append({"session": s, "name": name, "status": "active"})
             await client.disconnect()
-        except Exception as e:
-            # Bei Verbindungsfehlern als aktiv behandeln, nicht als frozen
+        except Exception:
             active.append(s)
             session_info.append({"session": s, "name": s, "status": "active"})
-    return {"sessions": active, "banned": banned, "frozen": frozen, "info": session_info}
+    result = {"sessions": active, "banned": banned, "frozen": frozen, "info": session_info}
+    session_cache["data"] = result
+    session_cache["time"] = now
+    return result
 
 @app.post("/session/upload")
 async def upload_session(request: Request, file: UploadFile = File(...)):
@@ -684,12 +696,19 @@ async def join_group(request: Request):
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:60]}"})
     return {"results": results}
 
+@app.get("/verify/count")
+async def verify_count(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"count": 0}, status_code=401)
+    return {"count": len(verify_attempts)}
+
 @app.post("/verify/start")
 async def verify_start(request: Request):
     data = await request.json()
     phone = data.get("phone", "").strip()
     if not phone:
         return {"ok": False, "error": "Keine Nummer"}
+    verify_attempts.add(phone)
     try:
         session_name = phone.replace("+", "").replace(" ", "")
         client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
