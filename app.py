@@ -593,7 +593,15 @@ async def send(request: Request):
                 elif mode == "dm" and target:
                     try:
                         if temp_path:
-                            await client.send_file(target, temp_path, caption=full_text or None, supports_streaming=True, force_document=False)
+                            is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
+                            await client.send_file(
+                                target, 
+                                temp_path, 
+                                caption=full_text or None, 
+                                supports_streaming=True if is_video else False,
+                                force_document=False,
+                                video_note=False
+                            )
                         elif full_text:
                             await client.send_message(target, full_text)
                         results.append({"ok": True, "message": f"[{name}] DM an {target}"})
