@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 from telethon import TelegramClient
 from telethon.errors import FloodWaitError, SessionPasswordNeededError
-from telethon.tl.functions.channels import JoinChannelRequest
+from telethon.tl import functions
 from telethon.tl.functions.messages import ImportChatInviteRequest, SendReactionRequest, SendVoteRequest
 from telethon.tl.types import ReactionEmoji
 from fastapi import FastAPI, UploadFile, File, Form, Request
@@ -251,6 +251,17 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
+    <h3>✏️ Profil ändern</h3>
+    <button type="button" class="secondary" onclick="toggleAccounts('profileAccounts')">Accounts anzeigen</button>
+    <div class="accounts" id="profileAccounts" style="display:none; margin-top:8px;"></div>
+    <input type="text" id="profileName" placeholder="Neuer Name (Vorname)">
+    <input type="text" id="profileLast" placeholder="Nachname (optional)">
+    <input type="text" id="profileBio" placeholder="Neue Bio">
+    <input type="file" id="profilePhoto" accept="image/*">
+    <button onclick="updateProfile()">Profil ändern</button>
+  </div>
+
+  <div class="card">
     <h3>📤 An alle Chats senden</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('sendAllAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="sendAllAccounts" style="display:none; margin-top:8px;"></div>
@@ -380,6 +391,25 @@ document.getElementById('uploadForm').onsubmit = async (e) => {
   if (data.ok) { log('Session hochgeladen: ' + data.name, 'success'); loadSessions(); }
   else log(data.error, 'error');
 };
+async function updateProfile() {
+  const accounts = getChecked('profileAccounts');
+  const first = document.getElementById('profileName').value.trim();
+  const last = document.getElementById('profileLast').value.trim();
+  const bio = document.getElementById('profileBio').value.trim();
+  const photo = document.getElementById('profilePhoto').files[0];
+  if (!accounts.length) return alert('Accounts auswählen');
+  if (!first && !bio && !photo) return alert('Mindestens Name, Bio oder Bild angeben');
+  const form = new FormData();
+  accounts.forEach(a => form.append('accounts', a));
+  if (first) form.append('first_name', first);
+  if (last) form.append('last_name', last);
+  if (bio) form.append('bio', bio);
+  if (photo) form.append('photo', photo);
+  log('Ändere Profil...', 'info');
+  const res = await fetch('/profile/update', {method:'POST', body:form});
+  const data = await res.json();
+  (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+}
 function getChecked(id) {
   return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
 }
@@ -578,6 +608,47 @@ async def delete_session(request: Request):
         session_cache["time"] = 0
         return {"ok": True}
     return {"ok": False, "error": "Nicht gefunden"}
+
+@app.post("/profile/update")
+async def update_profile(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"results": [{"ok": False, "message": "unauthorized"}]}, status_code=401)
+    form = await request.form()
+    accounts = form.getlist("accounts")
+    first_name = form.get("first_name", "").strip()
+    last_name = form.get("last_name", "").strip()
+    bio = form.get("bio", "").strip()
+    photo = form.get("photo")
+    temp_photo = None
+    if photo and hasattr(photo, 'filename') and photo.filename:
+        temp_photo = tempfile.mktemp(suffix=Path(photo.filename).suffix)
+        with open(temp_photo, "wb") as f:
+            f.write(await photo.read())
+    results = []
+    for session_name in accounts:
+        try:
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
+            me = await client.get_me()
+            name = me.first_name or session_name
+            if first_name or last_name:
+                await client(functions.account.UpdateProfileRequest(
+                    first_name=first_name or me.first_name,
+                    last_name=last_name or me.last_name
+                ))
+            if bio:
+                await client(functions.account.UpdateProfileRequest(about=bio))
+            if temp_photo:
+                await client(functions.photos.UploadProfilePhotoRequest(
+                    file=await client.upload_file(temp_photo)
+                ))
+            results.append({"ok": True, "message": f"[{name}] Profil geändert"})
+            await client.disconnect()
+        except Exception as e:
+            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:60]}"})
+    if temp_photo and os.path.exists(temp_photo):
+        os.remove(temp_photo)
+    return {"results": results}
 
 @app.post("/send")
 async def send(request: Request):
