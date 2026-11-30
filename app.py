@@ -490,7 +490,7 @@ async def sessions(request: Request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     import time
     now = time.time()
-    if session_cache["data"] and (now - session_cache["time"]) < 120:
+    if session_cache["data"] and (now - session_cache["time"]) < 300:
         return session_cache["data"]
     all_sessions = get_sessions()
     banned = []
@@ -499,10 +499,10 @@ async def sessions(request: Request):
     session_info = []
     for s in all_sessions:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / s), API_ID, API_HASH)
-            await client.connect()
-            if await client.is_user_authorized():
-                me = await client.get_me()
+            client = TelegramClient(str(SESSIONS_DIR / s), API_ID, API_HASH, timeout=10)
+            await asyncio.wait_for(client.connect(), timeout=8)
+            if await asyncio.wait_for(client.is_user_authorized(), timeout=5):
+                me = await asyncio.wait_for(client.get_me(), timeout=5)
                 name = me.first_name or me.username or s
                 if getattr(me, 'restricted', False) or getattr(me, 'deleted', False):
                     banned.append(s)
