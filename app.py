@@ -355,7 +355,7 @@ async function loadSessions() {
   const list = document.getElementById('sessionList');
   list.innerHTML = info.map(s => `<div class="session-item"><span>${s.name} <small style="color:#888;">(${s.session})</small></span><button class="danger" onclick="deleteSession('${s.session}')">Löschen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
   const chips = info.filter(s => s.status !== 'banned').map(s => `<label class="chip"><input type="checkbox" value="${s.session}" checked> ${s.name}</label>`).join('');
-  ['sendAllAccounts','dmAccounts','reportAccounts','reactAccounts','joinAccounts'].forEach(id => {
+  ['sendAllAccounts','dmAccounts','reportAccounts','reactAccounts','joinAccounts','profileAccounts'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = chips || '<span style="color:#666;">Keine aktiven Accounts</span>';
   });
