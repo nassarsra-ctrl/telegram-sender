@@ -343,12 +343,21 @@ async function loadSessions() {
   } catch(e) {}
   const list = document.getElementById('sessionList');
   list.innerHTML = info.map(s => `<div class="session-item"><span>${s.name} <small style="color:#888;">(${s.session})</small></span><button class="danger" onclick="deleteSession('${s.session}')">Löschen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
-  const chips = info.filter(s => s.status === 'active').map(s => `<label class="chip"><input type="checkbox" value="${s.session}" checked> ${s.name}</label>`).join('');
+  const chips = info.filter(s => s.status !== 'banned').map(s => `<label class="chip"><input type="checkbox" value="${s.session}" checked> ${s.name}</label>`).join('');
   ['sendAllAccounts','dmAccounts','reportAccounts','reactAccounts','joinAccounts'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = chips || '<span style="color:#666;">Keine aktiven Accounts</span>';
   });
 }
+async function checkSessions() {
+  log('Prüfe Accounts...', 'info');
+  const res = await fetch('/sessions/check');
+  const data = await res.json();
+  session_cache_update(data);
+  log('Accounts geprüft', 'success');
+  loadSessions();
+}
+function session_cache_update(data) {}
 async function deleteSession(name) {
   if (!confirm('Löschen?')) return;
   await fetch('/session/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
@@ -500,19 +509,29 @@ async def sessions(request: Request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     import time
     now = time.time()
-    if session_cache["data"] and (now - session_cache["time"]) < 300:
+    if session_cache["data"] and (now - session_cache["time"]) < 600:
         return session_cache["data"]
     all_sessions = get_sessions()
+    session_info = [{"session": s, "name": s, "status": "active"} for s in all_sessions]
+    result = {"sessions": all_sessions, "banned": [], "frozen": [], "info": session_info}
+    session_cache["data"] = result
+    session_cache["time"] = now
+    return result
+
+@app.get("/sessions/check")
+async def sessions_check(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    all_sessions = get_sessions()
     banned = []
-    frozen = []
     active = []
     session_info = []
-    for s in all_sessions:
+    for s in all_sessions[:20]:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / s), API_ID, API_HASH, timeout=10)
-            await asyncio.wait_for(client.connect(), timeout=8)
-            if await asyncio.wait_for(client.is_user_authorized(), timeout=5):
-                me = await asyncio.wait_for(client.get_me(), timeout=5)
+            client = TelegramClient(str(SESSIONS_DIR / s), API_ID, API_HASH, timeout=5)
+            await asyncio.wait_for(client.connect(), timeout=4)
+            if await asyncio.wait_for(client.is_user_authorized(), timeout=3):
+                me = await asyncio.wait_for(client.get_me(), timeout=3)
                 name = me.first_name or me.username or s
                 if getattr(me, 'restricted', False) or getattr(me, 'deleted', False):
                     banned.append(s)
@@ -522,10 +541,11 @@ async def sessions(request: Request):
                     session_info.append({"session": s, "name": name, "status": "active"})
             await client.disconnect()
         except Exception:
-            pass
-    result = {"sessions": active, "banned": banned, "frozen": frozen, "info": session_info}
+            session_info.append({"session": s, "name": s, "status": "active"})
+            active.append(s)
+    result = {"sessions": active, "banned": banned, "frozen": [], "info": session_info}
     session_cache["data"] = result
-    session_cache["time"] = now
+    session_cache["time"] = time.time()
     return result
 
 @app.post("/session/upload")
