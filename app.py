@@ -360,9 +360,14 @@ async function checkSessions() {
 function session_cache_update(data) {}
 async function deleteSession(name) {
   if (!confirm('Löschen?')) return;
-  await fetch('/session/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
-  loadSessions();
-  log(name + ' gelöscht', 'info');
+  const res = await fetch('/session/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
+  const data = await res.json();
+  if (data.ok) {
+    log(name + ' gelöscht', 'success');
+    loadSessions();
+  } else {
+    log(data.error || 'Fehler beim Löschen', 'error');
+  }
 }
 document.getElementById('uploadForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -569,6 +574,8 @@ async def delete_session(request: Request):
     path = SESSIONS_DIR / f"{name}.session"
     if path.exists():
         path.unlink()
+        session_cache["data"] = None
+        session_cache["time"] = 0
         return {"ok": True}
     return {"ok": False, "error": "Nicht gefunden"}
 
