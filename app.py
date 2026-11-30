@@ -435,10 +435,20 @@ async function createPoll() {
 async function joinGroup() {
   const accounts = getChecked('joinAccounts');
   const link = document.getElementById('joinLink').value.trim();
-  if (!accounts.length || !link) return alert('Accounts + Link auswählen');
-  const res = await fetch('/join', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, link})});
-  const data = await res.json();
-  (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+  if (!accounts.length) return alert('Bitte zuerst auf "Accounts anzeigen" klicken und Accounts auswählen');
+  if (!link) return alert('Link eingeben');
+  log('Joine ' + accounts.length + ' Accounts...', 'info');
+  try {
+    const res = await fetch('/join', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, link})});
+    const data = await res.json();
+    if (data.results && data.results.length) {
+      data.results.forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+    } else {
+      log('Keine Antwort vom Server', 'error');
+    }
+  } catch(e) {
+    log('Fehler: ' + e, 'error');
+  }
 }
 loadSessions();
 </script>
@@ -574,7 +584,7 @@ async def send(request: Request):
                     async for dialog in client.iter_dialogs():
                         try:
                             if temp_path:
-                                await client.send_file(dialog.id, temp_path, caption=full_text or None)
+                                await client.send_file(dialog.id, temp_path, caption=full_text or None, supports_streaming=True, force_document=False)
                             elif full_text:
                                 await client.send_message(dialog.id, full_text)
                             results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
@@ -583,7 +593,7 @@ async def send(request: Request):
                 elif mode == "dm" and target:
                     try:
                         if temp_path:
-                            await client.send_file(target, temp_path, caption=full_text or None)
+                            await client.send_file(target, temp_path, caption=full_text or None, supports_streaming=True, force_document=False)
                         elif full_text:
                             await client.send_message(target, full_text)
                         results.append({"ok": True, "message": f"[{name}] DM an {target}"})
@@ -672,9 +682,12 @@ async def join_group(request: Request):
     if not check_auth(request):
         return JSONResponse({"results": [{"ok": False, "message": "unauthorized"}]}, status_code=401)
     data = await request.json()
-    all_accounts = data.get("all_accounts", False)
-    accounts = get_sessions() if all_accounts else data.get("accounts", [])
+    accounts = data.get("accounts", [])
     link = data.get("link", "").strip()
+    if not accounts:
+        return {"results": [{"ok": False, "message": "Keine Accounts ausgewählt"}]}
+    if not link:
+        return {"results": [{"ok": False, "message": "Kein Link"}]}
     results = []
     for session_name in accounts:
         try:
@@ -682,15 +695,16 @@ async def join_group(request: Request):
             await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
-            if "/+" in link or "joinchat" in link:
+            if "/+" in link or "joinchat" in link or link.startswith("+"):
                 hash_part = link.split("/")[-1].replace("+", "")
                 await client(ImportChatInviteRequest(hash_part))
             else:
-                await client(JoinChannelRequest(link))
+                clean = link.replace("https://t.me/", "").replace("@", "").strip()
+                await client(JoinChannelRequest(clean))
             results.append({"ok": True, "message": f"[{name}] beigetreten"})
             await client.disconnect()
         except Exception as e:
-            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:60]}"})
+            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:80]}"})
     return {"results": results}
 
 @app.get("/verify/count")
