@@ -284,6 +284,17 @@ async def upload_session(request: Request, file: UploadFile = File(...)):
         shutil.copyfileobj(file.file, f)
     return {"ok": True, "name": name}
 
+@app.post("/session/delete-all")
+async def delete_all_sessions(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+    count = 0
+    for f in SESSIONS_DIR.glob("*.session"):
+        if not f.name.endswith(".session-journal"):
+            f.unlink()
+            count += 1
+    return {"ok": True, "count": count}
+
 @app.post("/session/delete")
 async def delete_session(request: Request):
     if not check_auth(request):
