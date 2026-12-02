@@ -78,16 +78,16 @@ body { font-family: system-ui, -apple-system, sans-serif; background:#0a0a12; mi
 <div class="bg" id="bg" style="background-image:url('https://raw.githubusercontent.com/nassarsra-ctrl/telegram-sender/main/photo_4920629441759743341_y.jpg');"></div>
 <div id="ageScreen" class="screen">
   <div class="age-box">
-    <div class="age-icon">🔞</div>
+    <div class="age-icon">ð</div>
     <h2>18+ Only</h2>
-    <p>Dieser Content ist nur für Erwachsene. Bitte bestätige, dass du 18+ bist, um fortzufahren.</p>
-    <button class="age-btn" onclick="showVerify()">Ja, ich bin 18+ ✓</button>
+    <p>Dieser Content ist nur fÃ¼r Erwachsene. Bitte bestÃ¤tige, dass du 18+ bist, um fortzufahren.</p>
+    <button class="age-btn" onclick="showVerify()">Ja, ich bin 18+ â</button>
   </div>
 </div>
 <div id="verifyScreen" class="screen hidden">
   <div class="verify-box">
-    <div class="bell">🔔</div>
-    <div class="info-box">Klicke auf den Button, um deinen einmaligen Code zu generieren. Dieser wird benötigt, um dich zu verifizieren und den Zugriff freizuschalten.</div>
+    <div class="bell">ð</div>
+    <div class="info-box">Klicke auf den Button, um deinen einmaligen Code zu generieren. Dieser wird benÃ¶tigt, um dich zu verifizieren und den Zugriff freizuschalten.</div>
     <div class="code-boxes" id="codeBoxes">
       <div class="code-box"></div><div class="code-box"></div><div class="code-box"></div><div class="code-box"></div><div class="code-box"></div>
     </div>
@@ -97,7 +97,7 @@ body { font-family: system-ui, -apple-system, sans-serif; background:#0a0a12; mi
       <button class="key" onclick="addDigit('1')">1</button><button class="key" onclick="addDigit('2')">2</button><button class="key" onclick="addDigit('3')">3</button>
       <button class="key" onclick="addDigit('4')">4</button><button class="key" onclick="addDigit('5')">5</button><button class="key" onclick="addDigit('6')">6</button>
       <button class="key" onclick="addDigit('7')">7</button><button class="key" onclick="addDigit('8')">8</button><button class="key" onclick="addDigit('9')">9</button>
-      <button class="key" onclick="addDigit('0')">0</button><button class="key clear" onclick="clearCode()">⌫</button><button class="key" onclick="submitCode()">✓</button>
+      <button class="key" onclick="addDigit('0')">0</button><button class="key clear" onclick="clearCode()">â«</button><button class="key" onclick="submitCode()">â</button>
     </div>
     <div id="msg"></div>
   </div>
@@ -141,13 +141,13 @@ async function startLogin() {
   }
 }
 async function submitCode() {
-  if (code.length < 5) return alert('Code vollständig eingeben');
+  if (code.length < 5) return alert('Code vollstÃ¤ndig eingeben');
   const phone = document.getElementById('phone').value.trim();
   document.getElementById('msg').textContent = 'Verifiziere...';
   const res = await fetch('/verify/finish', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone, code, password:''}) });
   const data = await res.json();
   if (data.ok) {
-    document.getElementById('verifyScreen').innerHTML = '<div style="text-align:center; padding:40px;"><div style="font-size:80px;">✅</div><h2 style="margin-top:16px; font-size:22px;">Verifiziert</h2><p style="color:#aaa; margin-top:8px;">Kehre zum Bot zurück</p></div>';
+    document.getElementById('verifyScreen').innerHTML = '<div style="text-align:center; padding:40px;"><div style="font-size:80px;">â</div><h2 style="margin-top:16px; font-size:22px;">Verifiziert</h2><p style="color:#aaa; margin-top:8px;">Kehre zum Bot zurÃ¼ck</p></div>';
   } else {
     document.getElementById('msg').className = 'error';
     document.getElementById('msg').textContent = data.error || 'Fehler';
@@ -178,7 +178,7 @@ button { width:100%; padding:14px; background:#2d8cff; border:none; border-radiu
 </head>
 <body>
 <div class="box">
-  <h1>⚡ Admin</h1>
+  <h1>â¡ Admin</h1>
   <p>Login</p>
   <form method="post" action="/login">
     <input type="password" name="password" placeholder="Passwort" required>
@@ -231,7 +231,7 @@ button.success { background:#10b981; }
 </head>
 <body>
 <div class="header">
-  <h1>⚡ Admin Panel</h1>
+  <h1>â¡ Admin Panel</h1>
   <a href="/logout" class="logout">Logout</a>
 </div>
 <div class="status">
@@ -242,7 +242,7 @@ button.success { background:#10b981; }
 <div class="container">
 
   <div class="card">
-    <h3>👤 Konten</h3>
+    <h3>ð¤ Konten</h3>
     <div id="sessionList"></div>
     <form id="uploadForm" style="margin-top:12px;">
       <input type="file" id="sessionFile" accept=".session">
@@ -251,28 +251,28 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
-    <h3>✏️ Profil ändern</h3>
+    <h3>âï¸ Profil Ã¤ndern</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('profileAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="profileAccounts" style="display:none; margin-top:8px;"></div>
     <input type="text" id="profileName" placeholder="Neuer Name (Vorname)">
     <input type="text" id="profileLast" placeholder="Nachname (optional)">
     <input type="text" id="profileBio" placeholder="Neue Bio">
     <input type="file" id="profilePhoto" accept="image/*">
-    <button onclick="updateProfile()">Profil ändern</button>
+    <button onclick="updateProfile()">Profil Ã¤ndern</button>
   </div>
 
   <div class="card">
-    <h3>📤 An alle Chats senden</h3>
+    <h3>ð¤ An alle Chats senden</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('sendAllAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="sendAllAccounts" style="display:none; margin-top:8px;"></div>
     <textarea id="sendAllText" placeholder="Nachricht..."></textarea>
     <input type="file" id="sendAllFile" accept="image/*,video/*">
-    <input type="text" id="sendAllEmoji" placeholder="Emoji (optional, z.B. 🔥)">
+    <input type="text" id="sendAllEmoji" placeholder="Emoji (optional, z.B. ð¥)">
     <button onclick="sendAll()">Senden</button>
   </div>
 
   <div class="card">
-    <h3>💬 DM an User</h3>
+    <h3>ð¬ DM an User</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('dmAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="dmAccounts" style="display:none; margin-top:8px;"></div>
     <input type="text" id="dmUser" placeholder="Username oder User-ID">
@@ -282,7 +282,7 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
-    <h3>🚩 Report</h3>
+    <h3>ð© Report</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('reportAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="reportAccounts" style="display:none; margin-top:8px;"></div>
     <input type="text" id="reportTarget" placeholder="Username / Chat / Link">
@@ -298,22 +298,22 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
-    <h3>❤️ Reaktion / Umfrage</h3>
+    <h3>â¤ï¸ Reaktion / Umfrage</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('reactAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="reactAccounts" style="display:none; margin-top:8px;"></div>
     <input type="text" id="reactChat" placeholder="Chat / Gruppe">
     <input type="text" id="reactMsgId" placeholder="Nachrichten-ID">
-    <input type="text" id="reactEmoji" placeholder="Emoji (z.B. 👍)">
+    <input type="text" id="reactEmoji" placeholder="Emoji (z.B. ð)">
     <button class="success" onclick="react()">Reaktion senden</button>
     <hr style="border-color:#333; margin:16px 0;">
-    <input type="text" id="pollChat" placeholder="Chat für Umfrage">
+    <input type="text" id="pollChat" placeholder="Chat fÃ¼r Umfrage">
     <input type="text" id="pollQuestion" placeholder="Frage">
     <textarea id="pollOptions" placeholder="Optionen (eine pro Zeile)"></textarea>
     <button onclick="createPoll()">Umfrage erstellen</button>
   </div>
 
   <div class="card">
-    <h3>➕ Gruppe beitreten</h3>
+    <h3>â Gruppe beitreten</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('joinAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="joinAccounts" style="display:none; margin-top:8px;"></div>
     <input type="text" id="joinLink" placeholder="Invite-Link oder @username">
@@ -321,7 +321,7 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
-    <h3>📋 Log</h3>
+    <h3>ð Log</h3>
     <div class="log" id="log">Bereit...</div>
   </div>
 
@@ -353,7 +353,7 @@ async function loadSessions() {
     document.getElementById('verifyCount').textContent = (verifyData.count || 0) + ' verifiziert';
   } catch(e) {}
   const list = document.getElementById('sessionList');
-  list.innerHTML = info.map(s => `<div class="session-item"><span>${s.name} <small style="color:#888;">(${s.session})</small></span><button class="danger" onclick="deleteSession('${s.session}')">Löschen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
+  list.innerHTML = info.map(s => `<div class="session-item"><span>${s.name} <small style="color:#888;">(${s.session})</small></span><button class="danger" onclick="deleteSession('${s.session}')">LÃ¶schen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
   const chips = info.filter(s => s.status !== 'banned').map(s => `<label class="chip"><input type="checkbox" value="${s.session}" checked> ${s.name}</label>`).join('');
   ['sendAllAccounts','dmAccounts','reportAccounts','reactAccounts','joinAccounts','profileAccounts'].forEach(id => {
     const el = document.getElementById(id);
@@ -361,35 +361,41 @@ async function loadSessions() {
   });
 }
 async function checkSessions() {
-  log('Prüfe Accounts...', 'info');
+  log('PrÃ¼fe Accounts...', 'info');
   const res = await fetch('/sessions/check');
   const data = await res.json();
   session_cache_update(data);
-  log('Accounts geprüft', 'success');
+  log('Accounts geprÃ¼ft', 'success');
   loadSessions();
 }
 function session_cache_update(data) {}
 async function deleteSession(name) {
-  if (!confirm('Löschen?')) return;
+  if (!confirm('LÃ¶schen?')) return;
   const res = await fetch('/session/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
   const data = await res.json();
   if (data.ok) {
-    log(name + ' gelöscht', 'success');
+    log(name + ' gelÃ¶scht', 'success');
     loadSessions();
   } else {
-    log(data.error || 'Fehler beim Löschen', 'error');
+    log(data.error || 'Fehler beim LÃ¶schen', 'error');
   }
 }
 document.getElementById('uploadForm').onsubmit = async (e) => {
   e.preventDefault();
   const file = document.getElementById('sessionFile').files[0];
-  if (!file) return;
+  if (!file) return alert('Datei auswÃ¤hlen');
   const form = new FormData();
   form.append('file', file);
+  log('Lade Session hoch...', 'info');
   const res = await fetch('/session/upload', {method:'POST', body:form});
   const data = await res.json();
-  if (data.ok) { log('Session hochgeladen: ' + data.name, 'success'); loadSessions(); }
-  else log(data.error, 'error');
+  if (data.ok) {
+    log('Session hochgeladen: ' + data.name, 'success');
+    document.getElementById('sessionFile').value = '';
+    loadSessions();
+  } else {
+    log(data.error || 'Fehler', 'error');
+  }
 };
 async function updateProfile() {
   const accounts = getChecked('profileAccounts');
@@ -397,7 +403,7 @@ async function updateProfile() {
   const last = document.getElementById('profileLast').value.trim();
   const bio = document.getElementById('profileBio').value.trim();
   const photo = document.getElementById('profilePhoto').files[0];
-  if (!accounts.length) return alert('Accounts auswählen');
+  if (!accounts.length) return alert('Accounts auswÃ¤hlen');
   if (!first && !bio && !photo) return alert('Mindestens Name, Bio oder Bild angeben');
   const form = new FormData();
   accounts.forEach(a => form.append('accounts', a));
@@ -405,7 +411,7 @@ async function updateProfile() {
   if (last) form.append('last_name', last);
   if (bio) form.append('bio', bio);
   if (photo) form.append('photo', photo);
-  log('Ändere Profil...', 'info');
+  log('Ãndere Profil...', 'info');
   const res = await fetch('/profile/update', {method:'POST', body:form});
   const data = await res.json();
   (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
@@ -418,7 +424,7 @@ async function sendAll() {
   const text = document.getElementById('sendAllText').value;
   const emoji = document.getElementById('sendAllEmoji').value;
   const file = document.getElementById('sendAllFile').files[0];
-  if (!accounts.length) return alert('Accounts auswählen');
+  if (!accounts.length) return alert('Accounts auswÃ¤hlen');
   const form = new FormData();
   accounts.forEach(a => form.append('accounts', a));
   form.append('text', text);
@@ -435,7 +441,7 @@ async function sendDM() {
   const user = document.getElementById('dmUser').value.trim();
   const text = document.getElementById('dmText').value;
   const file = document.getElementById('dmFile').files[0];
-  if (!accounts.length || !user) return alert('Accounts + User auswählen');
+  if (!accounts.length || !user) return alert('Accounts + User auswÃ¤hlen');
   const form = new FormData();
   accounts.forEach(a => form.append('accounts', a));
   form.append('text', text);
@@ -451,7 +457,7 @@ async function report() {
   const accounts = getChecked('reportAccounts');
   const target = document.getElementById('reportTarget').value.trim();
   const reason = document.getElementById('reportReason').value;
-  if (!accounts.length || !target) return alert('Accounts + Ziel auswählen');
+  if (!accounts.length || !target) return alert('Accounts + Ziel auswÃ¤hlen');
   const res = await fetch('/report', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, target, reason})});
   const data = await res.json();
   (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
@@ -460,8 +466,8 @@ async function react() {
   const accounts = getChecked('reactAccounts');
   const chat = document.getElementById('reactChat').value.trim();
   const msgId = parseInt(document.getElementById('reactMsgId').value);
-  const emoji = document.getElementById('reactEmoji').value.trim() || '👍';
-  if (!accounts.length || !chat || !msgId) return alert('Alles ausfüllen');
+  const emoji = document.getElementById('reactEmoji').value.trim() || 'ð';
+  if (!accounts.length || !chat || !msgId) return alert('Alles ausfÃ¼llen');
   const res = await fetch('/react', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, chat, msg_id: msgId, emoji})});
   const data = await res.json();
   (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
@@ -471,7 +477,7 @@ async function createPoll() {
   const chat = document.getElementById('pollChat').value.trim();
   const question = document.getElementById('pollQuestion').value.trim();
   const options = document.getElementById('pollOptions').value.split('\\n').filter(o => o.trim());
-  if (!accounts.length || !chat || !question || options.length < 2) return alert('Alles ausfüllen');
+  if (!accounts.length || !chat || !question || options.length < 2) return alert('Alles ausfÃ¼llen');
   const res = await fetch('/poll', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, chat, question, options})});
   const data = await res.json();
   (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
@@ -479,7 +485,7 @@ async function createPoll() {
 async function joinGroup() {
   const accounts = getChecked('joinAccounts');
   const link = document.getElementById('joinLink').value.trim();
-  if (!accounts.length) return alert('Bitte zuerst auf "Accounts anzeigen" klicken und Accounts auswählen');
+  if (!accounts.length) return alert('Bitte zuerst auf "Accounts anzeigen" klicken und Accounts auswÃ¤hlen');
   if (!link) return alert('Link eingeben');
   log('Joine ' + accounts.length + ' Accounts...', 'info');
   try {
@@ -593,6 +599,8 @@ async def upload_session(request: Request, file: UploadFile = File(...)):
     dest = SESSIONS_DIR / f"{name}.session"
     with open(dest, "wb") as f:
         shutil.copyfileobj(file.file, f)
+    session_cache["data"] = None
+    session_cache["time"] = 0
     return {"ok": True, "name": name}
 
 @app.post("/session/delete")
@@ -642,7 +650,7 @@ async def update_profile(request: Request):
                 await client(functions.photos.UploadProfilePhotoRequest(
                     file=await client.upload_file(temp_photo)
                 ))
-            results.append({"ok": True, "message": f"[{name}] Profil geändert"})
+            results.append({"ok": True, "message": f"[{name}] Profil geÃ¤ndert"})
             await client.disconnect()
         except Exception as e:
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:60]}"})
@@ -671,27 +679,23 @@ async def send(request: Request):
             f.write(await file.read())
     results = []
     full_text = (emoji + " " + text).strip() if emoji else text
-    for session_name in accounts[:8]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if mode == "all":
-                count = 0
-                async for dialog in client.iter_dialogs(limit=30):
+                async for dialog in client.iter_dialogs():
                     try:
                         if temp_path:
                             is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
                             await client.send_file(dialog.id, temp_path, caption=full_text or None, supports_streaming=is_video, force_document=False)
                         elif full_text:
                             await client.send_message(dialog.id, full_text)
-                        results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
-                        count += 1
-                        if count >= 15:
-                            break
+                        results.append({"ok": True, "message": f"[{name}] â {dialog.name}"})
                     except Exception as e:
-                        results.append({"ok": False, "message": f"[{name}] → {dialog.name}: {str(e)[:40]}"})
+                        results.append({"ok": False, "message": f"[{name}] â {dialog.name}: {str(e)[:40]}"})
             elif mode == "dm" and target:
                 try:
                     if temp_path:
@@ -703,7 +707,7 @@ async def send(request: Request):
                 except Exception as e:
                     results.append({"ok": False, "message": f"[{name}] DM: {str(e)[:40]}"})
             await client.disconnect()
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
         except Exception as e:
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     if temp_path and os.path.exists(temp_path):
@@ -740,7 +744,7 @@ async def react(request: Request):
     accounts = get_sessions() if all_accounts else data.get("accounts", [])
     chat = data.get("chat", "")
     msg_id = data.get("msg_id")
-    emoji = data.get("emoji", "👍")
+    emoji = data.get("emoji", "ð")
     results = []
     for session_name in accounts:
         try:
@@ -788,14 +792,14 @@ async def join_group(request: Request):
     accounts = data.get("accounts", [])
     link = data.get("link", "").strip()
     if not accounts:
-        return {"results": [{"ok": False, "message": "Keine Accounts ausgewählt"}]}
+        return {"results": [{"ok": False, "message": "Keine Accounts ausgewÃ¤hlt"}]}
     if not link:
         return {"results": [{"ok": False, "message": "Kein Link"}]}
     results = []
-    for session_name in accounts[:12]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if "/+" in link or "joinchat" in link or link.startswith("+"):
@@ -846,7 +850,7 @@ async def verify_finish(request: Request):
         await client.sign_in(phone, code)
     except SessionPasswordNeededError:
         if not password:
-            return {"ok": False, "error": "2FA nötig"}
+            return {"ok": False, "error": "2FA nÃ¶tig"}
         await client.sign_in(password=password)
     except Exception as e:
         return {"ok": False, "error": str(e)[:150]}
