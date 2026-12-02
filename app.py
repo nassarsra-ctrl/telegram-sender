@@ -221,7 +221,7 @@ button.success { background:#10b981; }
 .accounts { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
 .chip { background:#252536; padding:6px 10px; border-radius:20px; font-size:13px; display:flex; align-items:center; gap:6px; }
 .chip input { width:auto; margin:0; }
-.log { background:#0e0e16; border-radius:12px; padding:12px; max-height:200px; overflow-y:auto; font-size:13px; font-family:monospace; }
+.log { background:#0e0e16; border-radius:12px; padding:12px; max-height:300px; overflow-y:auto; font-size:12px; font-family:monospace; line-height:1.4; }
 .log .success { color:#4ade80; }
 .log .error { color:#f87171; }
 .log .info { color:#60a5fa; }
@@ -671,44 +671,41 @@ async def send(request: Request):
             f.write(await file.read())
     results = []
     full_text = (emoji + " " + text).strip() if emoji else text
-    for r in range(rounds):
-        for session_name in accounts:
-            try:
-                client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
-                await client.start()
-                me = await client.get_me()
-                name = me.first_name or session_name
-                if mode == "all":
-                    async for dialog in client.iter_dialogs():
-                        try:
-                            if temp_path:
-                                await client.send_file(dialog.id, temp_path, caption=full_text or None, supports_streaming=True, force_document=False)
-                            elif full_text:
-                                await client.send_message(dialog.id, full_text)
-                            results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
-                        except Exception as e:
-                            results.append({"ok": False, "message": f"[{name}] → {dialog.name}: {str(e)[:50]}"})
-                elif mode == "dm" and target:
+    for session_name in accounts[:8]:
+        try:
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
+            await asyncio.wait_for(client.start(), timeout=8)
+            me = await client.get_me()
+            name = me.first_name or session_name
+            if mode == "all":
+                count = 0
+                async for dialog in client.iter_dialogs(limit=30):
                     try:
                         if temp_path:
                             is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
-                            await client.send_file(
-                                target, 
-                                temp_path, 
-                                caption=full_text or None, 
-                                supports_streaming=True if is_video else False,
-                                force_document=False,
-                                video_note=False
-                            )
+                            await client.send_file(dialog.id, temp_path, caption=full_text or None, supports_streaming=is_video, force_document=False)
                         elif full_text:
-                            await client.send_message(target, full_text)
-                        results.append({"ok": True, "message": f"[{name}] DM an {target}"})
+                            await client.send_message(dialog.id, full_text)
+                        results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
+                        count += 1
+                        if count >= 15:
+                            break
                     except Exception as e:
-                        results.append({"ok": False, "message": f"[{name}] DM: {str(e)[:50]}"})
-                await client.disconnect()
-                await asyncio.sleep(delay)
-            except Exception as e:
-                results.append({"ok": False, "message": f"[{session_name}] {str(e)[:60]}"})
+                        results.append({"ok": False, "message": f"[{name}] → {dialog.name}: {str(e)[:40]}"})
+            elif mode == "dm" and target:
+                try:
+                    if temp_path:
+                        is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
+                        await client.send_file(target, temp_path, caption=full_text or None, supports_streaming=is_video, force_document=False)
+                    elif full_text:
+                        await client.send_message(target, full_text)
+                    results.append({"ok": True, "message": f"[{name}] DM an {target}"})
+                except Exception as e:
+                    results.append({"ok": False, "message": f"[{name}] DM: {str(e)[:40]}"})
+            await client.disconnect()
+            await asyncio.sleep(2)
+        except Exception as e:
+            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     if temp_path and os.path.exists(temp_path):
         os.remove(temp_path)
     return {"results": results}
@@ -795,10 +792,10 @@ async def join_group(request: Request):
     if not link:
         return {"results": [{"ok": False, "message": "Kein Link"}]}
     results = []
-    for session_name in accounts:
+    for session_name in accounts[:12]:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
-            await client.start()
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
+            await asyncio.wait_for(client.start(), timeout=8)
             me = await client.get_me()
             name = me.first_name or session_name
             if "/+" in link or "joinchat" in link or link.startswith("+"):
@@ -810,7 +807,7 @@ async def join_group(request: Request):
             results.append({"ok": True, "message": f"[{name}] beigetreten"})
             await client.disconnect()
         except Exception as e:
-            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:80]}"})
+            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     return {"results": results}
 
 @app.get("/verify/count")
