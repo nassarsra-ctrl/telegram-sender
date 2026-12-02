@@ -248,6 +248,13 @@ button.success { background:#10b981; }
       <input type="file" id="sessionFile" accept=".session">
       <button type="submit">Session hochladen</button>
     </form>
+    <hr style="border-color:#333; margin:16px 0;">
+    <h4 style="margin-bottom:8px; color:#60a5fa;">Neue Session einloggen</h4>
+    <input type="text" id="loginPhone" placeholder="+49 170 1234567">
+    <button class="secondary" onclick="requestCode()">Code anfordern</button>
+    <input type="text" id="loginCode" placeholder="Code" style="margin-top:8px;">
+    <input type="text" id="loginPassword" placeholder="2FA Passwort (falls nötig)" style="margin-top:8px;">
+    <button onclick="finishLogin()">Einloggen</button>
   </div>
 
   <div class="card">
@@ -415,6 +422,33 @@ async function updateProfile() {
   const res = await fetch('/profile/update', {method:'POST', body:form});
   const data = await res.json();
   (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+}
+async function requestCode() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  if (!phone) return alert('Nummer eingeben');
+  log('Code wird angefordert...', 'info');
+  const res = await fetch('/admin/login/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone})});
+  const data = await res.json();
+  if (data.ok) log('Code gesendet an ' + phone, 'success');
+  else log(data.error || 'Fehler', 'error');
+}
+async function finishLogin() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  const code = document.getElementById('loginCode').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  if (!phone || !code) return alert('Nummer und Code eingeben');
+  log('Logge ein...', 'info');
+  const res = await fetch('/admin/login/finish', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone, code, password})});
+  const data = await res.json();
+  if (data.ok) {
+    log('Eingeloggt: ' + (data.name || phone), 'success');
+    document.getElementById('loginPhone').value = '';
+    document.getElementById('loginCode').value = '';
+    document.getElementById('loginPassword').value = '';
+    loadSessions();
+  } else {
+    log(data.error || 'Fehler', 'error');
+  }
 }
 function getChecked(id) {
   return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
@@ -679,15 +713,14 @@ async def send(request: Request):
             f.write(await file.read())
     results = []
     full_text = (emoji + " " + text).strip() if emoji else text
-    for session_name in accounts[:8]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if mode == "all":
-                count = 0
-                async for dialog in client.iter_dialogs(limit=30):
+                async for dialog in client.iter_dialogs():
                     try:
                         if temp_path:
                             is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
@@ -695,9 +728,6 @@ async def send(request: Request):
                         elif full_text:
                             await client.send_message(dialog.id, full_text)
                         results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
-                        count += 1
-                        if count >= 15:
-                            break
                     except Exception as e:
                         results.append({"ok": False, "message": f"[{name}] → {dialog.name}: {str(e)[:40]}"})
             elif mode == "dm" and target:
@@ -711,7 +741,7 @@ async def send(request: Request):
                 except Exception as e:
                     results.append({"ok": False, "message": f"[{name}] DM: {str(e)[:40]}"})
             await client.disconnect()
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
         except Exception as e:
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     if temp_path and os.path.exists(temp_path):
@@ -800,10 +830,10 @@ async def join_group(request: Request):
     if not link:
         return {"results": [{"ok": False, "message": "Kein Link"}]}
     results = []
-    for session_name in accounts[:12]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if "/+" in link or "joinchat" in link or link.startswith("+"):
@@ -823,6 +853,50 @@ async def verify_count(request: Request):
     if not check_auth(request):
         return JSONResponse({"count": 0}, status_code=401)
     return {"count": len(verify_attempts)}
+
+@app.post("/admin/login/start")
+async def admin_login_start(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+    data = await request.json()
+    phone = data.get("phone", "").strip()
+    if not phone:
+        return {"ok": False, "error": "Keine Nummer"}
+    try:
+        session_name = phone.replace("+", "").replace(" ", "")
+        client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+        await client.connect()
+        await client.send_code_request(phone)
+        login_clients[phone] = client
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:150]}
+
+@app.post("/admin/login/finish")
+async def admin_login_finish(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+    data = await request.json()
+    phone = data.get("phone", "").strip()
+    code = data.get("code", "").strip()
+    password = data.get("password", "").strip()
+    client = login_clients.get(phone)
+    if not client:
+        return {"ok": False, "error": "Zuerst Code anfordern"}
+    try:
+        await client.sign_in(phone, code)
+    except SessionPasswordNeededError:
+        if not password:
+            return {"ok": False, "error": "2FA Passwort nötig"}
+        await client.sign_in(password=password)
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:150]}
+    me = await client.get_me()
+    await client.disconnect()
+    login_clients.pop(phone, None)
+    session_cache["data"] = None
+    session_cache["time"] = 0
+    return {"ok": True, "name": me.first_name or phone}
 
 @app.post("/verify/start")
 async def verify_start(request: Request):
