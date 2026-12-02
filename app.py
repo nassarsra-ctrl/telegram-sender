@@ -679,15 +679,14 @@ async def send(request: Request):
             f.write(await file.read())
     results = []
     full_text = (emoji + " " + text).strip() if emoji else text
-    for session_name in accounts[:8]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if mode == "all":
-                count = 0
-                async for dialog in client.iter_dialogs(limit=30):
+                async for dialog in client.iter_dialogs():
                     try:
                         if temp_path:
                             is_video = temp_path.lower().endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
@@ -695,9 +694,6 @@ async def send(request: Request):
                         elif full_text:
                             await client.send_message(dialog.id, full_text)
                         results.append({"ok": True, "message": f"[{name}] → {dialog.name}"})
-                        count += 1
-                        if count >= 15:
-                            break
                     except Exception as e:
                         results.append({"ok": False, "message": f"[{name}] → {dialog.name}: {str(e)[:40]}"})
             elif mode == "dm" and target:
@@ -711,7 +707,7 @@ async def send(request: Request):
                 except Exception as e:
                     results.append({"ok": False, "message": f"[{name}] DM: {str(e)[:40]}"})
             await client.disconnect()
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
         except Exception as e:
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     if temp_path and os.path.exists(temp_path):
@@ -800,10 +796,10 @@ async def join_group(request: Request):
     if not link:
         return {"results": [{"ok": False, "message": "Kein Link"}]}
     results = []
-    for session_name in accounts[:12]:
+    for session_name in accounts:
         try:
-            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH, timeout=6)
-            await asyncio.wait_for(client.start(), timeout=8)
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
             me = await client.get_me()
             name = me.first_name or session_name
             if "/+" in link or "joinchat" in link or link.startswith("+"):
