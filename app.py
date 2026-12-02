@@ -465,10 +465,22 @@ async function sendAll() {
   form.append('emoji', emoji);
   form.append('mode', 'all');
   if (file) form.append('file', file);
-  log('Sende an alle Chats...', 'info');
-  const res = await fetch('/send', {method:'POST', body:form});
-  const data = await res.json();
-  (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+  log('Sende mit ' + accounts.length + ' Accounts...', 'info');
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120000);
+    const res = await fetch('/send', {method:'POST', body:form, signal: controller.signal});
+    clearTimeout(timeout);
+    const data = await res.json();
+    if (data.results && data.results.length) {
+      data.results.forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+    } else {
+      log('Keine Ergebnisse', 'error');
+    }
+  } catch(e) {
+    if (e.name === 'AbortError') log('Timeout nach 2 Minuten', 'error');
+    else log('Fehler: ' + e.message, 'error');
+  }
 }
 async function sendDM() {
   const accounts = getChecked('dmAccounts');
@@ -483,9 +495,13 @@ async function sendDM() {
   form.append('mode', 'dm');
   if (file) form.append('file', file);
   log('Sende DM...', 'info');
-  const res = await fetch('/send', {method:'POST', body:form});
-  const data = await res.json();
-  (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+  try {
+    const res = await fetch('/send', {method:'POST', body:form});
+    const data = await res.json();
+    (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+  } catch(e) {
+    log('Fehler: ' + e.message, 'error');
+  }
 }
 async function report() {
   const accounts = getChecked('reportAccounts');
@@ -519,19 +535,23 @@ async function createPoll() {
 async function joinGroup() {
   const accounts = getChecked('joinAccounts');
   const link = document.getElementById('joinLink').value.trim();
-  if (!accounts.length) return alert('Bitte zuerst auf "Accounts anzeigen" klicken und Accounts auswählen');
+  if (!accounts.length) return alert('Accounts auswählen');
   if (!link) return alert('Link eingeben');
-  log('Joine ' + accounts.length + ' Accounts...', 'info');
+  log('Joine mit ' + accounts.length + ' Accounts...', 'info');
   try {
-    const res = await fetch('/join', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, link})});
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 90000);
+    const res = await fetch('/join', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, link}), signal: controller.signal});
+    clearTimeout(timeout);
     const data = await res.json();
     if (data.results && data.results.length) {
       data.results.forEach(r => log(r.message, r.ok ? 'success' : 'error'));
     } else {
-      log('Keine Antwort vom Server', 'error');
+      log('Keine Ergebnisse', 'error');
     }
   } catch(e) {
-    log('Fehler: ' + e, 'error');
+    if (e.name === 'AbortError') log('Timeout nach 90 Sekunden', 'error');
+    else log('Fehler: ' + e.message, 'error');
   }
 }
 loadSessions();
