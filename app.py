@@ -129,6 +129,14 @@ button.success { background:#10b981; }
   </div>
 
   <div class="card">
+    <h3>✏️ Bio ändern</h3>
+    <button type="button" class="secondary" onclick="toggleAccounts('bioAccounts')">Accounts anzeigen</button>
+    <div class="accounts" id="bioAccounts" style="display:none; margin-top:8px;"></div>
+    <input type="text" id="bioText" placeholder="Neue Bio">
+    <button onclick="changeBio()">Bio ändern</button>
+  </div>
+
+  <div class="card">
     <h3>➕ Gruppe beitreten</h3>
     <button type="button" class="secondary" onclick="toggleAccounts('joinAccounts')">Accounts anzeigen</button>
     <div class="accounts" id="joinAccounts" style="display:none; margin-top:8px;"></div>
@@ -159,7 +167,7 @@ async function loadSessions() {
   const list = document.getElementById('sessionList');
   list.innerHTML = sessions.map(s => `<div class="session-item"><span>${s}</span><button class="danger" onclick="deleteSession('${s}')">Löschen</button></div>`).join('') || '<p style="color:#666;">Keine</p>';
   const chips = sessions.map(s => `<label class="chip"><input type="checkbox" value="${s}" checked> ${s}</label>`).join('');
-  ['sendAllAccounts','joinAccounts'].forEach(id => {
+  ['sendAllAccounts','joinAccounts','bioAccounts'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = chips || '<span style="color:#666;">Keine</span>';
   });
