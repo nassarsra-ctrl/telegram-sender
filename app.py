@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 from telethon import TelegramClient
 from telethon.errors import FloodWaitError
-from telethon.tl.functions.channels import JoinChannelRequest
+from telethon.tl import functions
 from telethon.tl.functions.messages import ImportChatInviteRequest
 from fastapi import FastAPI, UploadFile, File, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -210,6 +210,20 @@ async function sendAll() {
     else log('Fehler: ' + e.message, 'error');
   }
 }
+async function changeBio() {
+  const accounts = getChecked('bioAccounts');
+  const bio = document.getElementById('bioText').value.trim();
+  if (!accounts.length) return alert('Accounts auswählen');
+  if (!bio) return alert('Bio eingeben');
+  log('Ändere Bio bei ' + accounts.length + ' Accounts...', 'info');
+  try {
+    const res = await fetch('/bio', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({accounts, bio})});
+    const data = await res.json();
+    (data.results || []).forEach(r => log(r.message, r.ok ? 'success' : 'error'));
+  } catch(e) {
+    log('Fehler: ' + e.message, 'error');
+  }
+}
 async function joinGroup() {
   const accounts = getChecked('joinAccounts');
   const link = document.getElementById('joinLink').value.trim();
@@ -284,6 +298,17 @@ async def upload_session(request: Request, file: UploadFile = File(...)):
         shutil.copyfileobj(file.file, f)
     return {"ok": True, "name": name}
 
+@app.post("/session/delete-all")
+async def delete_all_sessions(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+    count = 0
+    for f in SESSIONS_DIR.glob("*.session"):
+        if not f.name.endswith(".session-journal"):
+            f.unlink()
+            count += 1
+    return {"ok": True, "count": count}
+
 @app.post("/session/delete")
 async def delete_session(request: Request):
     if not check_auth(request):
@@ -334,6 +359,31 @@ async def send(request: Request):
             results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     if temp_path and os.path.exists(temp_path):
         os.remove(temp_path)
+    return {"results": results}
+
+@app.post("/bio")
+async def change_bio(request: Request):
+    if not check_auth(request):
+        return JSONResponse({"results": [{"ok": False, "message": "unauthorized"}]}, status_code=401)
+    data = await request.json()
+    accounts = data.get("accounts", [])
+    bio = data.get("bio", "").strip()
+    if not accounts:
+        return {"results": [{"ok": False, "message": "Keine Accounts"}]}
+    if not bio:
+        return {"results": [{"ok": False, "message": "Keine Bio"}]}
+    results = []
+    for session_name in accounts:
+        try:
+            client = TelegramClient(str(SESSIONS_DIR / session_name), API_ID, API_HASH)
+            await client.start()
+            me = await client.get_me()
+            name = me.first_name or session_name
+            await client(functions.account.UpdateProfileRequest(about=bio))
+            results.append({"ok": True, "message": f"[{name}] Bio geändert"})
+            await client.disconnect()
+        except Exception as e:
+            results.append({"ok": False, "message": f"[{session_name}] {str(e)[:50]}"})
     return {"results": results}
 
 @app.post("/join")
